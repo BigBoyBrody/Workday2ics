@@ -1,5 +1,6 @@
 import click
 from tkinter import Tk, filedialog
+import parser
 
 
 @click.command()
@@ -15,6 +16,8 @@ def main(filepath):
 
     if not filepath: click.echo("No file selected."); return
     click.echo(f"Using file: {filepath}")
+    parser.parse_wd_excel(filepath)
+    
 
 
 if __name__ == '__main__':

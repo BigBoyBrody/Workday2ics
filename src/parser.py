@@ -1,60 +1,138 @@
 from openpyxl import workbook
-from ics import Calendar, Event
+from icalendar import Calendar, Event
 from datetime import datetime, timezone, timedelta
-
+from zoneinfo import ZoneInfo
+from pathlib import Path
+import pandas as pd
 
 startDates = {
     "A": [2026,8,20],
     "B": [2026,10,19],
     "C": [2027,1,13],#todo get a way by asking or fetching 
-    "D": [2026,3,15],
-    "Fall": [2026,8,20],
-    "Spring": [2026,1,13]
+    "D": [2027,3,15],
+    "Fall Semester": [2026,8,20],
+    "Spring Semester": [2027,1,13]
 }
 endDates = {
     "A": [2026,10,9],
     "B": [2026,12,11],
     "C": [2027,3,5],
-    "D": [2026,5,5],
-    "Fall": [2026,8,20],
-    "Spring": [2026,5,5]
+    "D": [2027,5,5],
+    "Fall Semester": [2026,12,11],
+    "Spring Semester": [2027,5,5]
 }
 
-def findLastRowIndex(sheet):
-    count = 0
-    for x in range(3,100):
-        if sheet.cell(x,1).value != None:
-            count+=1
-        else:
-            return count
+dayCodes ={
+    "M": "MO",
+    "T": "TU",
+    "W": "WE",
+    "R": "TH",
+    "F": "FR",
+    "S": "SA",
+    "U": "SU"
+}
 
-def getStartDate(startPeriod):
-    for x in len(startDates):
-        if startPeriod.find(list(startDates)[x]) != -1:
-            return startDates[x]
-    return -1
 
-def getStartTime(meetingPeriod):
+def findPeriod(text,table):
+    for key in table:
+        if key in text:
+            return key
+    return None
+
+
+def getStartTimeAndEndTime(meetingPeriod):
     meetingPeriod = meetingPeriod.split("|")[1] # gets i.e "2:00 PM - 2:50 PM"
-    meetingPeriod = (meetingPeriod.split("-")[0]).lstrip() # gets i.e "2:00 PM"
-    return [meetingPeriod[0], meetingPeriod[2]]
+    meetingPeriod = meetingPeriod.split("-") #splits "2:00 PM " and " 2:50 PM"
+    meetingPeriod[0] = meetingPeriod[0].strip() #makes first one "2:00 PM"
+    meetingPeriod[1] = meetingPeriod[1].strip() #makes second one "2:50 PM"
+
+    return [meetingPeriod[0], meetingPeriod[1]]
+
+def getHour(time):
+    #time is "12:00"
+    time = time.split(":") # gets "12" and "00"
+    time = time[0].strip() # confirms no whitespaces on "12" and gives 12
+    return time # returns "12"
+
+def getMinute(time):
+    #time is "12:00"
+    time = time.split(":") # gets "12" and "00"
+    time[1] = time[1].split(" ")[0] #if PM or AM is there remove it and take the "00"
+    time[1] = time[1].strip() #confirms no whitespaces
+    return time[1] # returns "00"
+
+def convertTo12Hour(time):
+    time = time.strip()
+    time = time.split(" ")
+    suffix = time[1]
+
+    hour = getHour(time[0])
+    if(suffix == "PM"):
+        if(hour != "12"):
+            return int(hour)  + 12
+        return 12
+    else:
+        if(hour != "12"):
+            return int(hour)
+        return 0
+
+def getDays(time):
+    # time and there fore days is like "W | 2:00 PM - 2:50 PM"
+    days = time
+    days = days.split("|") # gets "W " and "2:00 PM - 2:50 PM"
+    days = days[0] # selects "W "
+    days = days.strip()# now we just have  i.e : "M-T-R-F" or "W"
+    #now we have to convert each to codes
+
+    daysInCodes = []
+
+    days = days.split("-") #Splits each by day if singular it creates a singleton array containing that char
+    numDays = len(days)
+    daysInCodes = []
+
+    for day in days:
+        daysInCodes.append(dayCodes.get(day))
+
+    return daysInCodes
+
 
 def parse_wd_excel (filepath):
-    c = Calendar()
+    cal = Calendar()
 
-    wb = workbook.load_workbook(filepath)
-    sheet = wb.active
-    for x in range(3,findLastRowIndex(sheet)):
-        e = Event()
-        e.summary = sheet.cell(x,2).value + " - " + sheet.cell(x,3).value
-        start = getStartDate(sheet.cell(x,1))
-        startTime = getStartTime(sheet.cell(x,1))
-        e.begin = datetime(start[0],start[1],start[2])
+    cal.add("prodid", "-//workday2ics//EN")
+    cal.add("version", "2.0")
 
 
-    
-    
-    
+    sheet = pd.read_excel(filepath)
+    for x in range(1,sheet.index.size):
+        event = Event()
+        event.summary = sheet.iat[x,1] + " - " + sheet.iat[x,2]
+
+        periodKey = findPeriod(sheet.iat[x,0],startDates)
+        start = startDates.get(periodKey)
+        startTimeAndEndTime = getStartTimeAndEndTime(sheet.iat[x,3])   
 
 
+        end = endDates.get(periodKey)    
 
+        tz = ZoneInfo('America/New_York')
+
+        until = datetime(end[0],end[1],end[2], 23,59,59,tzinfo=tz)
+
+
+        event.add("dtstart", datetime(start[0], start[1], start[2],
+                              convertTo12Hour(startTimeAndEndTime[0]),
+                              int(getMinute(startTimeAndEndTime[0])), 0, tzinfo=tz))
+        event.add("dtend", datetime(start[0], start[1], start[2],
+                            convertTo12Hour(startTimeAndEndTime[1]),
+                            int(getMinute(startTimeAndEndTime[1])), 0, tzinfo=tz))
+        event.add("rrule", 
+                  {"freq" : "weekly",
+                    "byday" : getDays(sheet.iat[x,3]),
+                    "until": until})
+        cal.add_component(event)
+
+    out = Path.home() / "Downloads" / "schedule.ics"
+    with open(out, "wb") as f:
+        f.write(cal.to_ical())
+    print(f"Saved to {out}")
