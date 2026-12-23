@@ -100,6 +100,26 @@ def getCourseName(courseDef):
     return courseDef[len(courseDef)-1].strip()
 
 
+def handleDoubleCounting(eventsList):
+    #if two events happen same day same time and with the same description remove one of them
+    #We need to remove duplicates since we know the size is marginal we can go for exponential run time to keep memory costs low
+    newEventsList = []
+    for i in range(0, len(eventsList)-1):
+        addThisEvent = True
+        eventI = eventsList[i]
+
+        for j in range(i+1, len(eventsList)-1):
+            eventJ = eventsList[j]
+            if (eventI.description == eventJ.description):#Since the description is only goverened by the excel and this program at this point its safe to assume if the description is the same we can confirm the class is double counted
+                addThisEvent = False#We dont add the event since its a duplicate
+
+        if(addThisEvent):
+            newEventsList.append(eventI)
+
+    return newEventsList
+
+
+
 def parse_wd_excel (filepath, output):
     cal = Calendar()
 
@@ -108,6 +128,9 @@ def parse_wd_excel (filepath, output):
 
 
     sheet = pd.read_excel(filepath)
+
+    eventsList = []
+
     for x in range(1,sheet.index.size):
         event = Event()
         event.summary = getCourseName(sheet.iat[x,1]) + " - " + sheet.iat[x,2]
@@ -139,6 +162,13 @@ def parse_wd_excel (filepath, output):
                   {"freq" : "weekly",
                     "byday" : getDays(sheet.iat[x,3]),
                     "until": until})
+        eventsList.append(event)
+
+    #handle double counted courses
+    eventsList = handleDoubleCounting(eventsList)
+    
+    #now we add to the calendar
+    for event in eventsList:
         cal.add_component(event)
 
    # out = Path.home() / "Downloads" / "schedule.ics"
