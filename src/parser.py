@@ -3,24 +3,8 @@ from icalendar import Calendar, Event
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
+import tomllib
 import pandas as pd
-
-startDates = {
-    "A": [2026,8,20],
-    "B": [2026,10,19],
-    "C": [2027,1,13],#todo get a way by asking or fetching 
-    "D": [2027,3,15],
-    "Fall Semester": [2026,8,20],
-    "Spring Semester": [2027,1,13]
-}
-endDates = {
-    "A": [2026,10,9],
-    "B": [2026,12,11],
-    "C": [2027,3,5],
-    "D": [2027,5,5],
-    "Fall Semester": [2026,12,11],
-    "Spring Semester": [2027,5,5]
-}
 
 dayCodes ={
     "M": "MO",
@@ -33,10 +17,10 @@ dayCodes ={
 }
 
 
-def findPeriod(text,table):
+def findTerm(text,table):
     for key in table:
-        if key in text:
-            return key
+        if str(key[0]) in text:
+            return key[0]
     return None
 
 
@@ -119,6 +103,20 @@ def handleDoubleCounting(eventsList):
     return newEventsList
 
 
+def getCorrectConfigYear(academicPeriod):
+   #Get the first entry and check its academic Period
+   #If its Spring get the year and subtract it so we use that academic calendar I.e 2027 Spring C Term we want 2026 not 2027
+   if("Spring" in str(academicPeriod)):
+       academicPeriod = academicPeriod.strip()
+       academicPeriod = academicPeriod.split(" ")
+       academicPeriod = academicPeriod[0]#This is the number like 2027
+       return  str((int(academicPeriod) - 1))
+   else:
+       #This must be a Fall calendar
+       academicPeriod = academicPeriod.strip()
+       academicPeriod = academicPeriod.split(" ")
+       academicPeriod = academicPeriod[0]#This is the number like 2026
+       return academicPeriod
 
 def parse_wd_excel (filepath, output):
     cal = Calendar()
@@ -131,6 +129,14 @@ def parse_wd_excel (filepath, output):
 
     eventsList = []
 
+
+
+    CONFIG_PATH = Path(__file__).resolve().parent.parent / "termConfig.toml"
+    with CONFIG_PATH.open("rb") as f:
+        config = tomllib.load(f)
+
+    acadYear = getCorrectConfigYear(sheet.iat[2,0])
+
     for x in range(1,sheet.index.size):
         event = Event()
         event.summary = getCourseName(sheet.iat[x,1]) + " - " + sheet.iat[x,2]
@@ -140,12 +146,12 @@ def parse_wd_excel (filepath, output):
 
         event.location = sheet.iat[x,4]
 
-        periodKey = findPeriod(sheet.iat[x,0],startDates)
-        start = startDates.get(periodKey)
+        term = findTerm(sheet.iat[x,0],config[acadYear]["start"].items())
+        start = config[acadYear]["start"][str(term)]
         startTimeAndEndTime = getStartTimeAndEndTime(sheet.iat[x,3])   
 
 
-        end = endDates.get(periodKey)    
+        end = config[acadYear]["end"][term] 
 
         tz = ZoneInfo('America/New_York')
 
@@ -166,7 +172,7 @@ def parse_wd_excel (filepath, output):
 
     #handle double counted courses
     eventsList = handleDoubleCounting(eventsList)
-    
+
     #now we add to the calendar
     for event in eventsList:
         cal.add_component(event)
