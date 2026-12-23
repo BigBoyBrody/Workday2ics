@@ -1,5 +1,10 @@
 # Created by venv; see https://docs.python.org/3/library/venv.html
 venv/
+src/build
+src/dist
+src/Workday2ICS.spec
 
+requirements.txt
+.gitignore
 
 ssh -T git@github.com
