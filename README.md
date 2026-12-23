@@ -6,6 +6,9 @@ Unofficial. Not affiliated with or endorsed by WPI or Workday.
 
 Built for WPI Students, by WPI students
 
+### Precaution
+Check [Limitations](#limitations) before using
+
 ## Features
 
 * Creates recurring events for each course in your schedule
@@ -16,7 +19,7 @@ Built for WPI Students, by WPI students
 ## How to use
 
 1. Download the latest .exe from [releases](https://github.com/BigBoyBrody/Workday2ics/releases)
-2. Export and download your course schedule in Workday (as an Excel file) _(Further Instructions below)_
+2. Export and download your course schedule in Workday (as an Excel file) [_(Further Instructions below)_](https://github.com/BigBoyBrody/Workday2ics#getting-workday-schedule)
 3. Run the .exe and follow its instructions by selecting the Excel file you just downloaded
 4. Go to your favorite calendar app that accepts .ics files and import it to your calendar **(As a precaution create a new blank calendar and import that ICS into that calendar for easy removal)**
 5. Enjoy the time saved from not manually putting in each class
