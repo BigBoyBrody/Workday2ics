@@ -86,16 +86,16 @@ def getCourseName(courseDef):
 
 
 def handleDoubleCounting(eventsList):
-    #if two events happen same day same time and with the same description remove one of them
+    #if two events happen same day same time and have teh same course description and with the same description remove one of them
     #We need to remove duplicates since we know the size is marginal we can go for exponential run time to keep memory costs low
     newEventsList = []
     for i in range(0, len(eventsList)):
         addThisEvent = True
         eventI = eventsList[i]
 
-        for j in range(i+1, len(eventsList)-1):
+        for j in range(i+1, len(eventsList)):
             eventJ = eventsList[j]
-            if (eventI.description == eventJ.description):#Since the description is only goverened by the excel and this program at this point its safe to assume if the description is the same we can confirm the class is double counted
+            if ((eventI.description == eventJ.description) and (eventI["dtstart"] == eventJ["dtstart"]) and (eventI["rrule"] == eventJ["rrule"]) ):#Since the description is only goverened by the excel and this program at this point its safe to assume if the description is the same we can confirm the class is double counted
                 addThisEvent = False#We dont add the event since its a duplicate
 
         if(addThisEvent):
@@ -164,7 +164,13 @@ def parse_wd_excel (filepath, output):
 
         until = datetime(end[0],end[1],end[2], 23,59,59,tzinfo=tz)
 
-
+         # Move the start to the first day this class actually meets
+        days = getDays(sheet.iat[x,3])
+        first = datetime(*start)
+        while list(dayCodes.values())[first.weekday()] not in days:
+            first += timedelta(days=1)
+        start = [first.year, first.month, first.day]
+        
         event.add("dtstart", datetime(start[0], start[1], start[2],
                               convertTo12Hour(startTimeAndEndTime[0]),
                               int(getMinute(startTimeAndEndTime[0])), 0, tzinfo=tz))
