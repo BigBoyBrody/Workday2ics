@@ -7,7 +7,7 @@ Unofficial. Not affiliated with or endorsed by WPI or Workday.
 Built for WPI Students, by WPI students
 
 ### Precaution
-Check [Limitations](https://github.com/BigBoyBrody/Workday2ics#getting-workday-schedule) before using
+Check [Limitations](#limitations) before using
 
 ## Features
 
