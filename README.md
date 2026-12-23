@@ -21,21 +21,6 @@ Built for WPI Students, by WPI students
 4. Go to your favorite calendar app that accepts .ics files and import it to your calendar **(As a precaution create a new blank calendar and import that ICS into that calendar for easy removal)**
 5. Enjoy the time saved from not manually putting in each class
 
-## Limitations
-
-* Only tested with WPI Workday exports
-* Check your calendar schedule against Workday after importing
-* Missing day offs on wellness days, holidays and between breaks on semester courses
-* .exe only works on Windows devices
-* May get windows security warning upon running the .exe _(Click More info, then Run anyway)_
-
-## Todo
-- [ ] Remove classes on wellness days
-
-- [ ] Remove classes on holidays
-
-- [ ] Remove classes on semester long classes between each term break (i.e from A -> B term break)
-
 ## Getting Workday Schedule
 
 Click Student from Workday home
@@ -51,5 +36,21 @@ Click Export to Excel
 <img width="2448" height="945" alt="WorkdayExcelPart4" src="https://github.com/user-attachments/assets/51654ce9-fbc5-4867-8808-352894499f13" />
 
 Download and remember that file path
+
+## Limitations
+
+* Only tested with WPI Workday exports
+* Check your calendar schedule against Workday after importing
+* Classes still appear on wellness days, holidays, and term breaks (semester courses).
+* .exe only works on Windows devices
+* May get windows security warning upon running the .exe _(Click More info, then Run anyway)_
+
+## Todo
+- [ ] Remove classes on wellness days
+
+- [ ] Remove classes on holidays
+
+- [ ] Remove classes on semester long classes between each term break (i.e from A -> B term break)
+
 
 
