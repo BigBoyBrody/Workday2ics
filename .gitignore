@@ -5,6 +5,7 @@ src/dist/
 src/Workday2ICS.spec
 build/
 dist/
+src/__pycache__/
 cli.spec
 
 ssh -T git@github.com
