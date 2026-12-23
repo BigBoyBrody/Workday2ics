@@ -89,7 +89,7 @@ def handleDoubleCounting(eventsList):
     #if two events happen same day same time and with the same description remove one of them
     #We need to remove duplicates since we know the size is marginal we can go for exponential run time to keep memory costs low
     newEventsList = []
-    for i in range(0, len(eventsList)-1):
+    for i in range(0, len(eventsList)):
         addThisEvent = True
         eventI = eventsList[i]
 
