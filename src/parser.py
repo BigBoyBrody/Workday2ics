@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 import tomllib
 import pandas as pd
+import sys
 
 dayCodes ={
     "M": "MO",
@@ -131,7 +132,13 @@ def parse_wd_excel (filepath, output):
 
 
 
-    CONFIG_PATH = Path(__file__).resolve().parent.parent / "termConfig.toml"
+    if getattr(sys, "frozen", False):
+        BASE_DIR = Path(sys._MEIPASS)
+    else:
+        BASE_DIR = Path(__file__).resolve().parent.parent
+
+    CONFIG_PATH = BASE_DIR / "termConfig.toml"
+
     with CONFIG_PATH.open("rb") as f:
         config = tomllib.load(f)
 
