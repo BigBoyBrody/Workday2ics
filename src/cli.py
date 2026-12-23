@@ -1,22 +1,36 @@
 import click
-from tkinter import Tk, filedialog
+from pathlib import Path
+from tkinter import Tk, filedialog, messagebox
 import parser
 
 
 @click.command()
 @click.argument('filepath', required=False, type=click.Path(exists=True))
 def main(filepath):
+    root = Tk()
+    root.withdraw()  # hide the empty tkinter root window
 
     if not filepath:
-        Tk().withdraw()  # hide the empty tkinter root window
         filepath = filedialog.askopenfilename(
             title="Select Workday export",
             filetypes=[("Excel files", "*.xlsx")]
         )
 
     if not filepath: click.echo("No file selected."); return
+
+    downloads = Path.home() / "Downloads"
+    out_dir = downloads if downloads.is_dir() else Path(filepath).parent
+    output = out_dir / "schedule.ics"
+
     click.echo(f"Using file: {filepath}")
-    parser.parse_wd_excel(filepath)
+
+    try:
+        parser.parse_wd_excel(filepath, output)
+    except Exception as e:
+        messagebox.showerror("Conversion failed", str(e))
+    else:
+        messagebox.showinfo("Done", f"Saved to {output}\nNow import it into your calendar.")
+
     
 
 

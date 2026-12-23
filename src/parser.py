@@ -95,8 +95,12 @@ def getDays(time):
 
     return daysInCodes
 
+def getCourseName(courseDef):
+    courseDef = courseDef.split('-')
+    return courseDef[len(courseDef)-1].strip()
 
-def parse_wd_excel (filepath):
+
+def parse_wd_excel (filepath, output):
     cal = Calendar()
 
     cal.add("prodid", "-//workday2ics//EN")
@@ -106,7 +110,12 @@ def parse_wd_excel (filepath):
     sheet = pd.read_excel(filepath)
     for x in range(1,sheet.index.size):
         event = Event()
-        event.summary = sheet.iat[x,1] + " - " + sheet.iat[x,2]
+        event.summary = getCourseName(sheet.iat[x,1]) + " - " + sheet.iat[x,2]
+
+
+        event.description =  sheet.iat[x,1] + " - " +  sheet.iat[x,2] + " with professor: " + str(sheet.iat[x,5])
+
+        event.location = sheet.iat[x,4]
 
         periodKey = findPeriod(sheet.iat[x,0],startDates)
         start = startDates.get(periodKey)
@@ -132,7 +141,7 @@ def parse_wd_excel (filepath):
                     "until": until})
         cal.add_component(event)
 
-    out = Path.home() / "Downloads" / "schedule.ics"
-    with open(out, "wb") as f:
+   # out = Path.home() / "Downloads" / "schedule.ics"
+    with open(output, "wb") as f:
         f.write(cal.to_ical())
-    print(f"Saved to {out}")
+    print(f"Saved to {output}")
