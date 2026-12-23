@@ -27,7 +27,7 @@ Built for WPI Students, by WPI students
 * Check your calendar schedule against Workday after importing
 * Missing day offs on wellness days, holidays and between breaks on semester courses
 * .exe only works on Windows devices
-* May get windows security warning upon running the .exe
+* May get windows security warning upon running the .exe _(Click More info, then Run anyway)_
 
 ## Todo
 - [ ] Remove classes on wellness days
