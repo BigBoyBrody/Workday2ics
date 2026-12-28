@@ -14,6 +14,23 @@
 "Fall Semester" = [2026,12,11]
 "Spring Semester" = [2027,5,5]
 
+[2026.exclude]
+"Laborday" = [2026,9,7]
+"Wellness Day | A term" = [2026,9,25]
+"Wellness Day | B Term" = [2026,11,3]
+"Thanksgiving Break | Day one" = [2026,11,25]
+"Thanksgiving Break | Day Two" = [2026,11,26]
+"Thanksgiving Break | Day Three" = [2026,11,27]
+"Martin Luther King Jr. Day" = [2027,1,18]
+"Wellness Day | C term" = [2027,2,12]
+"Wellness Day | D term" = [2027,3,29]
+"Patriots Day" = [2027,4,19]
+
+
+
+
+
+
 [2027.start]
 "A" = [2027,8,19]
 "B" = [2027,10,18]

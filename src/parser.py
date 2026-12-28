@@ -1,11 +1,12 @@
 from openpyxl import workbook
 from icalendar import Calendar, Event
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone, timedelta, date
 from zoneinfo import ZoneInfo
 from pathlib import Path
 import tomllib
 import pandas as pd
 import sys
+import array
 
 dayCodes ={
     "M": "MO",
@@ -62,7 +63,7 @@ def convertTo12Hour(time):
         return 0
 
 def getDays(time):
-    # time and there fore days is like "W | 2:00 PM - 2:50 PM"
+    # time and therefore days is like "W | 2:00 PM - 2:50 PM"
     days = time
     days = days.split("|") # gets "W " and "2:00 PM - 2:50 PM"
     days = days[0] # selects "W "
@@ -119,6 +120,46 @@ def getCorrectConfigYear(academicPeriod):
        academicPeriod = academicPeriod[0]#This is the number like 2026
        return academicPeriod
 
+def addOffDays(excludeDates,eventStartTime,tz):
+    offDays = []
+    for tuple in excludeDates:
+        date = tuple[1] #sets to value not the key and value
+        offDays.append(datetime(date[0],date[1],date[2],eventStartTime[0],eventStartTime[1],eventStartTime[2], tzinfo = tz))
+    return offDays
+
+def addOffDayLabels(excludeDates,eventsList):
+    for tuple in excludeDates:
+        key = tuple[0]#sets to key
+        dateOfEvent = tuple[1] # sets to date
+        event = Event()
+        event.add("dtstart", date(dateOfEvent[0],dateOfEvent[1],dateOfEvent[2]))
+        event.add("dtend", date(dateOfEvent[0],dateOfEvent[1],dateOfEvent[2]) + timedelta(days=1))
+        event.summary = key
+        event.add("transp", "TRANSPARENT")
+        eventsList.append(event)
+    return eventsList
+
+def removeSemesterClassesDuringTermBreaks(term,config,acadYear,startTime,tz):
+    #Check if fall sem or spring sem and then get the range of days between and add exdates for each
+    
+    breakDays = []
+    if("Fall" in term):
+        startBreakDate = config[acadYear]["end"]["A"]
+        endBreakDate = config[acadYear]["start"]["B"]
+    else:
+        startBreakDate = config[acadYear]["end"]["C"]
+        endBreakDate = config[acadYear]["start"]["D"]
+    startBreakDate = datetime(startBreakDate[0],startBreakDate[1],startBreakDate[2],startTime[0],startTime[1],startTime[2],tzinfo=tz) + timedelta(days=1)
+    endBreakDate = datetime(endBreakDate[0],endBreakDate[1],endBreakDate[2],startTime[0],startTime[1],startTime[2],tzinfo=tz) - timedelta(days=1)
+
+    exDate = startBreakDate
+    while(exDate != endBreakDate):
+        breakDays.append(exDate)
+        exDate = exDate + timedelta(days=1)
+
+    return breakDays
+
+
 def parse_wd_excel (filepath, output):
     cal = Calendar()
 
@@ -162,7 +203,7 @@ def parse_wd_excel (filepath, output):
 
         tz = ZoneInfo('America/New_York')
 
-        until = datetime(end[0],end[1],end[2], 23,59,59,tzinfo=tz)
+        until = datetime(end[0],end[1],end[2], 23,59,59, tzinfo=tz)
 
          # Move the start to the first day this class actually meets
         days = getDays(sheet.iat[x,3])
@@ -170,21 +211,31 @@ def parse_wd_excel (filepath, output):
         while list(dayCodes.values())[first.weekday()] not in days:
             first += timedelta(days=1)
         start = [first.year, first.month, first.day]
-        
-        event.add("dtstart", datetime(start[0], start[1], start[2],
-                              convertTo12Hour(startTimeAndEndTime[0]),
-                              int(getMinute(startTimeAndEndTime[0])), 0, tzinfo=tz))
-        event.add("dtend", datetime(start[0], start[1], start[2],
-                            convertTo12Hour(startTimeAndEndTime[1]),
-                            int(getMinute(startTimeAndEndTime[1])), 0, tzinfo=tz))
+
+        startTime = [convertTo12Hour(startTimeAndEndTime[0]),int(getMinute(startTimeAndEndTime[0])), 0]
+        endTime = [convertTo12Hour(startTimeAndEndTime[1]),int(getMinute(startTimeAndEndTime[1])), 0]
+                                       # year   month      day      hour          minute        second        timezone
+        event.add("dtstart", datetime(start[0], start[1], start[2], startTime[0], startTime[1], startTime[2], tzinfo=tz))
+        event.add("dtend", datetime(  start[0], start[1], start[2], endTime[0],   endTime[1],   endTime[2],   tzinfo=tz))
+
         event.add("rrule", 
                   {"freq" : "weekly",
                     "byday" : getDays(sheet.iat[x,3]),
                     "until": until})
+
+        event.add("EXDATE",addOffDays(config[acadYear]["exclude"].items(),startTime,tz))
+
+        if("Semester" in str(term)): #asking if this term is a semester
+            event.add("EXDATE", removeSemesterClassesDuringTermBreaks(str(term), config,acadYear,startTime,tz))
         eventsList.append(event)
+
+
 
     #handle double counted courses
     eventsList = handleDoubleCounting(eventsList)
+
+    #Adds an all day event to show why there are no classes that day
+    eventsList = addOffDayLabels(config[acadYear]["exclude"].items(),eventsList)
 
     #now we add to the calendar
     for event in eventsList:
