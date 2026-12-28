@@ -49,11 +49,11 @@ Download and remember that file path
 * May get windows security warning upon running the .exe _(Click More info, then Run anyway)_
 
 ## Todo
-- [X ] Remove classes on wellness days
+- [X] Remove classes on wellness days
 
-- [X ] Remove classes on holidays
+- [X] Remove classes on holidays
 
-- [X ] Remove classes on semester long classes between each term break (i.e from A -> B term break)
+- [X] Remove classes on semester long classes between each term break (i.e from A -> B term break)
 
 
 
