@@ -44,7 +44,6 @@ Download and remember that file path
 
 * Only tested with WPI Workday exports
 * Check your calendar schedule against Workday after importing
-* Classes still appear on wellness days, holidays, and term breaks (semester courses).
 * .exe only works on Windows devices
 * May get windows security warning upon running the .exe _(Click More info, then Run anyway)_
 
