@@ -15,7 +15,7 @@
 "Spring Semester" = [2027,5,5]
 
 [2026.exclude]
-"Laborday" = [2026,9,7]
+"Labor Day" = [2026,9,7]
 "Wellness Day | A term" = [2026,9,25]
 "Wellness Day | B Term" = [2026,11,3]
 "Thanksgiving Break | Day one" = [2026,11,25]
@@ -26,10 +26,9 @@
 "Wellness Day | D term" = [2027,3,29]
 "Patriots Day" = [2027,4,19]
 
-
-
-
-
+[2026.scheduleSwap]
+"MO" = [[2026,9,10],[2027,1,13],[2027,3,30]]
+"FR" = [[2027,5,5]]
 
 [2027.start]
 "A" = [2027,8,19]
@@ -46,3 +45,19 @@
 "D" = [2028,5,3]
 "Fall Semester" = [2027,12,10]
 "Spring Semester" = [2028,5,3]
+
+[2027.exclude]
+"Labor Day" = [2027,9,6]
+"Wellness Day | A term" = [2027,9,24]
+"Wellness Day | B Term" = [2027,11,2]
+"Thanksgiving Break | Day one" = [2027,11,24]
+"Thanksgiving Break | Day Two" = [2027,11,25]
+"Thanksgiving Break | Day Three" = [2027,11,26]
+"Martin Luther King Jr. Day" = [2028,1,17]
+"Wellness Day | C term" = [2028,2,11]
+"Wellness Day | D term" = [2028,3,27]
+"Patriots Day" = [2028,4,17]
+
+[2027.scheduleSwap]
+"MO" = [[2027,9,9],[2028,1,19],[2028,3,28]]
+"FR" = [[2028,5,3]]
