@@ -1,5 +1,7 @@
+import uuid
+
 from openpyxl import workbook
-from icalendar import Calendar, Event
+from icalendar import Calendar, Event, Timezone, TimezoneDaylight, TimezoneStandard
 from datetime import datetime, timezone, timedelta, date
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -8,7 +10,7 @@ import pandas as pd
 import sys
 import array
 
-dayCodes ={
+dayCodes ={# this exact order is important do not manipulate
     "M": "MO",
     "T": "TU",
     "W": "WE",
@@ -47,7 +49,7 @@ def getMinute(time):
     time[1] = time[1].strip() #confirms no whitespaces
     return time[1] # returns "00"
 
-def convertTo12Hour(time):
+def convertTo24Hour(time):
     time = time.strip()
     time = time.split(" ")
     suffix = time[1]
@@ -96,7 +98,7 @@ def handleDoubleCounting(eventsList):
 
         for j in range(i+1, len(eventsList)):
             eventJ = eventsList[j]
-            if ((eventI.description == eventJ.description) and (eventI["dtstart"] == eventJ["dtstart"]) and (eventI["rrule"] == eventJ["rrule"]) ):#Since the description is only goverened by the excel and this program at this point its safe to assume if the description is the same we can confirm the class is double counted
+            if ((eventI.description == eventJ.description) and (eventI["dtstart"] == eventJ["dtstart"]) and (eventI.get("rrule") == eventJ.get("rrule")) ):#Since the description is only goverened by the excel and this program at this point its safe to assume if the description is the same we can confirm the class is double counted
                 addThisEvent = False#We dont add the event since its a duplicate
 
         if(addThisEvent):
@@ -153,12 +155,21 @@ def removeSemesterClassesDuringTermBreaks(term,config,acadYear,startTime,tz):
     endBreakDate = datetime(endBreakDate[0],endBreakDate[1],endBreakDate[2],startTime[0],startTime[1],startTime[2],tzinfo=tz) - timedelta(days=1)
 
     exDate = startBreakDate
-    while(exDate != endBreakDate):
+    while(exDate <= endBreakDate):
         breakDays.append(exDate)
         exDate = exDate + timedelta(days=1)
 
     return breakDays
 
+def newOneTimeEvent(startDateTime,endDateTime,summary,description,location):
+    event = Event()
+    event.summary = summary
+    event.description = description
+    event.location = location
+    event.add("dtstart",startDateTime)
+    event.add("dtend", endDateTime)
+    return event
+    
 
 def parse_wd_excel (filepath, output):
     cal = Calendar()
@@ -187,6 +198,9 @@ def parse_wd_excel (filepath, output):
 
     for x in range(1,sheet.index.size):
         event = Event()
+
+       
+
         event.summary = getCourseName(sheet.iat[x,1]) + " - " + sheet.iat[x,2]
 
 
@@ -196,38 +210,81 @@ def parse_wd_excel (filepath, output):
 
         term = findTerm(sheet.iat[x,0],config[acadYear]["start"].items())
         start = config[acadYear]["start"][str(term)]
+        termStart = config[acadYear]["start"][str(term)]
         startTimeAndEndTime = getStartTimeAndEndTime(sheet.iat[x,3])   
 
 
         end = config[acadYear]["end"][term] 
 
         tz = ZoneInfo('America/New_York')
+        utc = timezone.utc
 
-        until = datetime(end[0],end[1],end[2], 23,59,59, tzinfo=tz)
+        until = datetime(end[0],end[1],end[2], 23,59,59, tzinfo=tz).astimezone(utc)
 
-         # Move the start to the first day this class actually meets
+        exdates = []
+        extraDays = []
+
+        # Move the start to the first day this class actually meets
         days = getDays(sheet.iat[x,3])
-        first = datetime(*start)
-        while list(dayCodes.values())[first.weekday()] not in days:
-            first += timedelta(days=1)
-        start = [first.year, first.month, first.day]
+        firstOccurence = datetime(*start)
+        while list(dayCodes.values())[firstOccurence.weekday()] not in days:
+            firstOccurence += timedelta(days=1)
+        start = [firstOccurence.year, firstOccurence.month, firstOccurence.day]
 
-        startTime = [convertTo12Hour(startTimeAndEndTime[0]),int(getMinute(startTimeAndEndTime[0])), 0]
-        endTime = [convertTo12Hour(startTimeAndEndTime[1]),int(getMinute(startTimeAndEndTime[1])), 0]
+        startTime = [convertTo24Hour(startTimeAndEndTime[0]),int(getMinute(startTimeAndEndTime[0])), 0]
+        endTime = [convertTo24Hour(startTimeAndEndTime[1]),int(getMinute(startTimeAndEndTime[1])), 0]
                                        # year   month      day      hour          minute        second        timezone
         event.add("dtstart", datetime(start[0], start[1], start[2], startTime[0], startTime[1], startTime[2], tzinfo=tz))
         event.add("dtend", datetime(  start[0], start[1], start[2], endTime[0],   endTime[1],   endTime[2],   tzinfo=tz))
 
         event.add("rrule", 
                   {"freq" : "weekly",
-                    "byday" : getDays(sheet.iat[x,3]),
+                    "byday" : days,
                     "until": until})
 
-        event.add("EXDATE",addOffDays(config[acadYear]["exclude"].items(),startTime,tz))
+        #Takes holidays and wellness days off of the schedule
+        exdates = exdates + addOffDays(config[acadYear]["exclude"].items(),startTime,tz)
+
+
+        for swapDay, swapDates in config[acadYear]["scheduleSwap"].items():
+            for swapDate in swapDates:
+                day = date(*swapDate)
+
+                #Check if date is in this events term
+                if(day >= date(*termStart) and day <= date(*end)):
+                    #Does this event usually meet on this day?
+                    meetsOnDayNormally =  list(dayCodes.values())[day.weekday()] in days
+
+                    #Does this swapDay appear in the events regular days
+                    meetsOnSwapDay = swapDay in days
+
+                    startSwap = datetime(swapDate[0],swapDate[1],swapDate[2],startTime[0],startTime[1],startTime[2],tzinfo=tz)
+                    endSwap =  datetime(swapDate[0],swapDate[1],swapDate[2],endTime[0],endTime[1],endTime[2],tzinfo=tz)
+                    if(meetsOnDayNormally and not meetsOnSwapDay): #Meets on day and but not on proposed swap day? Then remove
+                        exdates.append(startSwap)
+                    elif(meetsOnSwapDay and not meetsOnDayNormally): # this meets on swap day and isnt in the day normally so add it
+                       extraDays.append(newOneTimeEvent(startSwap,endSwap,event.summary,event.description,event.location))
+                    #If both true we dont need to do extra work that day is supposed to be there
+                    #If both are false the day shouldnt appear
+
+                        
 
         if("Semester" in str(term)): #asking if this term is a semester
-            event.add("EXDATE", removeSemesterClassesDuringTermBreaks(str(term), config,acadYear,startTime,tz))
+            exdates = exdates + removeSemesterClassesDuringTermBreaks(str(term), config,acadYear,startTime,tz)
+
+        exdates = sorted({d for d in exdates
+                  if date(*start) <= d.date() <= date(*end)
+                  and list(dayCodes.values())[d.weekday()] in days})
+        if exdates:
+            event.add("exdate", exdates)
+
+        
         eventsList.append(event)
+
+        for newEvent in extraDays:
+            eventsList.append(newEvent)
+
+
 
 
 
@@ -237,9 +294,30 @@ def parse_wd_excel (filepath, output):
     #Adds an all day event to show why there are no classes that day
     eventsList = addOffDayLabels(config[acadYear]["exclude"].items(),eventsList)
 
+
+
     #now we add to the calendar
     for event in eventsList:
+        key = f"{event.get('description', event.get('summary'))}|{event['dtstart'].dt.isoformat()}"
+        event.add("uid", str(uuid.uuid5(uuid.NAMESPACE_URL, key)))
+        event.add("dtstamp", datetime.now(timezone.utc))
         cal.add_component(event)
+
+    cal.add('X-WR-TIMEZONE', 'America/New_York')
+    vtz = Timezone()
+    vtz.add("tzid", "America/New_York") # This is from ai to help me with an outlook DayLights saving time issue.
+    for cls, name, month, week, before, after in [
+        (TimezoneDaylight, "EDT", 3, "2SU", -5, -4),
+        (TimezoneStandard, "EST", 11, "1SU", -4, -5),
+    ]:
+        part = cls()
+        part.add("dtstart", datetime(2007, month, 11 if month == 3 else 4, 2))
+        part.add("rrule", {"freq": "yearly", "bymonth": month, "byday": week})
+        part.add("tzoffsetfrom", timedelta(hours=before))
+        part.add("tzoffsetto", timedelta(hours=after))
+        part.add("tzname", name)
+        vtz.add_component(part)
+    cal.add_component(vtz)
 
    # out = Path.home() / "Downloads" / "schedule.ics"
     with open(output, "wb") as f:

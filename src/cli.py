@@ -1,6 +1,7 @@
 import click
 from pathlib import Path
 from tkinter import Tk, filedialog, messagebox
+import traceback
 import parser
 
 
@@ -27,6 +28,8 @@ def main(filepath):
     try:
         parser.parse_wd_excel(filepath, output)
     except Exception as e:
+        details = traceback.format_exc()
+        print(details)
         messagebox.showerror("Conversion failed", str(e))
     else:
         messagebox.showinfo("Done", f"Saved to {output}\nNow import it into your calendar.")
