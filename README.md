@@ -44,16 +44,15 @@ Download and remember that file path
 
 * Only tested with WPI Workday exports
 * Check your calendar schedule against Workday after importing
-* Classes still appear on wellness days, holidays, and term breaks (semester courses).
 * .exe only works on Windows devices
 * May get windows security warning upon running the .exe _(Click More info, then Run anyway)_
 
 ## Todo
-- [ ] Remove classes on wellness days
+- [X] Remove classes on wellness days
 
-- [ ] Remove classes on holidays
+- [X] Remove classes on holidays
 
-- [ ] Remove classes on semester long classes between each term break (i.e from A -> B term break)
+- [X] Remove classes on semester long classes between each term break (i.e from A -> B term break)
 
 
 
