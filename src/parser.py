@@ -133,13 +133,17 @@ def addOffDayLabels(excludeDates,eventsList):
     for tuple in excludeDates:
         key = tuple[0]#sets to key
         dateOfEvent = tuple[1] # sets to date
-        event = Event()
-        event.add("dtstart", date(dateOfEvent[0],dateOfEvent[1],dateOfEvent[2]))
-        event.add("dtend", date(dateOfEvent[0],dateOfEvent[1],dateOfEvent[2]) + timedelta(days=1))
-        event.summary = key
-        event.add("transp", "TRANSPARENT")
-        eventsList.append(event)
+        eventsList.append(addAllDayEventLabel(dateOfEvent,key))
     return eventsList
+
+def addAllDayEventLabel(dateStart,summary):
+        event = Event()
+        event.add("dtstart", date(dateStart[0],dateStart[1],dateStart[2]))
+        event.add("dtend", date(dateStart[0],dateStart[1],dateStart[2]) + timedelta(days=1))
+        event.summary = summary
+        event.add("transp", "TRANSPARENT")
+        return event
+
 
 def removeSemesterClassesDuringTermBreaks(term,config,acadYear,startTime,tz):
     #Check if fall sem or spring sem and then get the range of days between and add exdates for each
@@ -248,6 +252,7 @@ def parse_wd_excel (filepath, output):
 
         for swapDay, swapDates in config[acadYear]["scheduleSwap"].items():
             for swapDate in swapDates:
+
                 day = date(*swapDate)
 
                 #Check if date is in this events term
@@ -264,6 +269,7 @@ def parse_wd_excel (filepath, output):
                         exdates.append(startSwap)
                     elif(meetsOnSwapDay and not meetsOnDayNormally): # this meets on swap day and isnt in the day normally so add it
                        extraDays.append(newOneTimeEvent(startSwap,endSwap,event.summary,event.description,event.location))
+                       
                     #If both true we dont need to do extra work that day is supposed to be there
                     #If both are false the day shouldnt appear
 
@@ -279,14 +285,10 @@ def parse_wd_excel (filepath, output):
             event.add("exdate", exdates)
 
         
-        eventsList.append(event)
+        eventsList.append(event) # adds the event
 
-        for newEvent in extraDays:
+        for newEvent in extraDays:#adds the extradates acts as rdate
             eventsList.append(newEvent)
-
-
-
-
 
     #handle double counted courses
     eventsList = handleDoubleCounting(eventsList)
@@ -294,6 +296,10 @@ def parse_wd_excel (filepath, output):
     #Adds an all day event to show why there are no classes that day
     eventsList = addOffDayLabels(config[acadYear]["exclude"].items(),eventsList)
 
+    #Adds an all day event to days with different schedule
+    for dayToLabel, dates in config[acadYear]["scheduleSwap"].items():
+        for swapDate in dates:
+            eventsList.append(addAllDayEventLabel(swapDate, "Today follows a " +dayToLabel + " schedule"))
 
 
     #now we add to the calendar
