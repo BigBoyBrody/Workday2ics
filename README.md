@@ -15,6 +15,7 @@ Check [Limitations](#limitations) before using
 * Built around WPI's term system
 * Doesn't duplicate double-counted courses
 * Handles the 2026-2027 and 2027-2028 school year schedules
+* Files and schedules are never uploaded to a server, they remain on the users computer/browser 
 
 ## How to use
 
