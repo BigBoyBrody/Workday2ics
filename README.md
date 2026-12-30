@@ -15,6 +15,7 @@ Check [Limitations](#limitations) before using
 * Built around WPI's term system
 * Doesn't duplicate double-counted courses
 * Handles the 2026-2027 and 2027-2028 school year schedules
+* Files and schedules are never uploaded to a server, they remain on the users computer/browser 
 
 ## How to use
 
@@ -46,13 +47,14 @@ Download and remember that file path
 * Check your calendar schedule against Workday after importing
 * .exe only works on Windows devices
 * May get windows security warning upon running the .exe _(Click More info, then Run anyway)_
+* Summer courses are not handled
+* Skips adding a class if it is async or there is no meeting period
 
 ## Todo
-- [X] Remove classes on wellness days
-
-- [X] Remove classes on holidays
-
-- [X] Remove classes on semester long classes between each term break (i.e from A -> B term break)
-
+- [ ] Have pyodide run faster
+- [ ] Add instructions page to help users
+- [ ] Make site look better
+- [ ] Show limitations on site
+- [ ] deprecate releases
 
 
