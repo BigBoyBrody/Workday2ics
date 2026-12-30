@@ -114,6 +114,12 @@ async function loadEngine(){
 
 const $ = id => document.getElementById(id);
 
+function track(name){
+  try { window.goatcounter?.count?.({ path: name, title: name, event: true }); }
+  catch (e) { console.warn(e); }   // analytics must never break the converter
+}
+$("download").addEventListener("click", () => track("download"));
+
 /* ----- EDIT YOUR PHRASES HERE ----- */
 const SUCCESS = [
   "You're all synced up!",
@@ -204,8 +210,10 @@ btn.addEventListener("click", async e => {
     $("doneTitle").textContent = skipped ? "Synced, but some classes are missing" : pickOne(SUCCESS);
     $("skipped").hidden = !skipped;
     show("done");
+    track(skipped ? "convert-partial" : "convert-success");
     if (!skipped) flipMascot();
   }catch(err){
+    track("convert-failed");
     console.error(err);
     show("ready");
     error.textContent = "Couldn't convert that file. Make sure it's your Workday schedule export, unedited, for a supported academic year.";
@@ -244,5 +252,6 @@ startEngine();
   }, CYCLE_SECONDS * 1000);
 })();
 </script>
+<script data-goatcounter="https://bigboybrody.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
