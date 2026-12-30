@@ -3,6 +3,7 @@ from pathlib import Path
 from tkinter import Tk, filedialog, messagebox
 import traceback
 import parser
+import sys
 
 
 @click.command()
@@ -25,8 +26,16 @@ def main(filepath):
 
     click.echo(f"Using file: {filepath}")
 
+
+
     try:
-        parser.parse_wd_excel(filepath, output)
+
+        if getattr(sys, "frozen", False):
+            baseDir = Path(sys._MEIPASS)
+        else:
+            baseDir = Path(__file__).resolve().parent.parent
+        
+        parser.parseFromCli(filepath, output,baseDir)
     except Exception as e:
         details = traceback.format_exc()
         print(details)

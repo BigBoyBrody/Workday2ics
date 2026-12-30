@@ -1,14 +1,11 @@
 import uuid
 
-from openpyxl import workbook
 from icalendar import Calendar, Event, Timezone, TimezoneDaylight, TimezoneStandard
 from datetime import datetime, timezone, timedelta, date
 from zoneinfo import ZoneInfo
 from pathlib import Path
 import tomllib
 import pandas as pd
-import sys
-import array
 
 dayCodes ={# this exact order is important do not manipulate
     "M": "MO",
@@ -175,27 +172,18 @@ def newOneTimeEvent(startDateTime,endDateTime,summary,description,location):
     return event
     
 
-def parse_wd_excel (filepath, output):
+def parse(data,config):
     cal = Calendar()
 
     cal.add("prodid", "-//workday2ics//EN")
     cal.add("version", "2.0")
 
-
-    sheet = pd.read_excel(filepath)
-
     eventsList = []
-
-
-
-    if getattr(sys, "frozen", False):
-        BASE_DIR = Path(sys._MEIPASS)
-    else:
-        BASE_DIR = Path(__file__).resolve().parent.parent
-
-    CONFIG_PATH = BASE_DIR / "termConfig.toml"
-
-    with CONFIG_PATH.open("rb") as f:
+    sheet = pd.read_excel(data)
+    
+    configPath = config/ "termConfig.toml"
+    
+    with configPath.open("rb") as f:
         config = tomllib.load(f)
 
     acadYear = getCorrectConfigYear(sheet.iat[2,0])
@@ -325,7 +313,19 @@ def parse_wd_excel (filepath, output):
         vtz.add_component(part)
     cal.add_component(vtz)
 
+    return cal
+    
+
+
+def parseFromCli (filepath, output, config):
+    cal = parse(filepath,config)
+    
    # out = Path.home() / "Downloads" / "schedule.ics"
     with open(output, "wb") as f:
         f.write(cal.to_ical())
     print(f"Saved to {output}")
+
+
+def parseFromWeb(data,config):
+    return parse(data,config).to_ical().decode("utf-8")
+
