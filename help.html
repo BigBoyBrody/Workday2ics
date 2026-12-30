@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TermSync: Help</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site">
+  <a class="wordmark" href="index.html">
+    <svg class="mascot logo" viewBox="0 0 48 48" aria-hidden="true"><rect class="page" x="7" y="10" width="34" height="32"/><path class="band" d="M7 10h34v9H7z"/><path d="M15 6v8M33 6v8"/><path class="face" d="M18 27v2M30 27v2M19 34q5 4 10 0"/></svg>
+    Term<span>Sync</span></a>
+  <span class="tag">WPI student tool<small>Not affiliated with WPI. Or Gompei for that matter.</small></span>
+  <nav>
+    <a href="index.html#how">How it works</a>
+    <a href="help.html">Help</a>
+    <a href="index.html#about">About</a>
+  </nav>
+</header>
+
+<main class="guide">
+  <h1>Help</h1>
+  <p><a href="#export">Export</a> &middot; <a href="#convert">Convert</a> &middot; <a href="#import">Import</a> &middot; <a href="#trouble">Troubleshooting</a></p>
+
+  <h2 id="export">1. Export from Workday</h2>
+  <!-- TODO: replace with the exact menu clicks -->
+  <p>Open your course schedule in Workday and export it as an Excel (.xlsx) file. Don't edit the file afterward.</p>
+  <img src="images/WorkdayExcelPart1.png" alt="Click student">
+  <img src="images/WorkdayExcelPart2.png" alt="Click academics hub">
+  <img src="images/WorkdayExcelPart3.png" alt="Click my registered courses or my courses">
+  <img src="images/WorkdayExcelPart4.png" alt="Click the Export to Excel button">
+
+
+
+  <h2 id="convert">2. Convert it</h2>
+  <p>On the <a href="index.html">home page</a>, drop the Excel file into the box (or click to browse), press Convert, then Download. You get a file named schedule.ics.</p>
+
+  <h2 id="import">3. Import into your calendar</h2>
+  <p>Tip: import into a new, separate calendar. If something looks wrong, you can delete that calendar instead of removing classes one by one.</p>
+
+  <h3>Google Calendar (on a computer)</h3>
+  <li>Open Google Calendar and on the left side click the plus button.</li>
+  <img src="images/GoogleOne.png" alt="Click add other calendars">
+  <li>Click create new calendar.</li>
+  <img src="images/GoogleTwo.png" alt="Click create new calendar">
+  <li>Name the calendar then create it</li>
+  <img src="images/GoogleThree.png" alt="Create name and click create calendar">
+  <li>On the left side click Import &amp; Export.</li>
+  <img src="images/GoogleFour.png" alt="Click import and export">
+  <li>Click the drop down menu, click the calendar you just created, select the .ics file from the converter and import it</li>
+  <img src="images/GoogleFive.png" alt="Click drop down menu click the calendar you created and select the ics from the converter and import">
+
+  <h3>Apple Calendar</h3>
+  <ol><li> Go to this website to <a href="https://www.text-2-ics.com/blog/how-to-import-ics-files-into-apple-calendar">help</a></li></ol>
+
+
+  <h3>Outlook on the web</h3>
+  <!-- When you have it: <img src="images/outlook.png" alt="Outlook upload screen"> (replace the div) -->
+  <li>Open Outlook Calendar and on the left side click the add calendar button.</li>
+  <img src="images/OutlookOne.png" alt="Click add calendar">
+  <li>Following the red arrow click create blank calendar.</li>
+  <img src="images/OutlookTwo.png" alt="Click create blank calendar | Red Arrow">
+  <li>Enter the name, color, and/or charm then click save.</li>
+  <img src="images/OutlookThree.png" alt="Enter the name,color,charm, and add to my calendars then save">
+  <li>Following the green arrow click upload from file.</li>
+  <img src="images/OutlookTwo.png" alt="Click upload from file | Green Arrow">
+  <li>Select the .ics from the converter and add it to the new calendar you created and finally click add to calendar.</li>
+  <img src="images/OutlookFour.png" alt="Select the .ics from the converter add to the new calendar and click add to calendar">
+  <h2 id="trouble">Troubleshooting</h2>
+  <dl>
+    <dt>The file won't convert</dt><dd>Use an unedited .xlsx export for a supported academic year.</dd>
+    <dt>Some classes are missing</dt><dd>The course may be async, from an unsupported term, or have an unreadable meeting time. Add it by hand.</dd>
+    <dt>Classes show up on holidays</dt><dd>Check your calendar against the academic calendar, make sure WPI actually takes the day off.</dd>
+    <dt>The converter won't load</dt><dd>The first visit can take a while. Refresh, or try another browser.</dd>
+  </dl>
+</main>
+
+<footer>Unofficial student project, not affiliated with WPI or Workday.</footer>
+<script src="help.js"></script>
+
+</body>
+</html>

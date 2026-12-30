@@ -1,94 +1,248 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <title>Workday to Calendar by Brody</title>
-  <script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-  body { font-family: system-ui, sans-serif; background: #f5f6f8; color: #1f2430; margin: 0; padding: 24px; line-height: 1.5; }
-  main { max-width: 520px; margin: 40px auto; background: #fff; padding: 32px; border-radius: 12px; box-shadow: 0 4px 20px rgb(0 0 0 / .08); }
-  h1 { margin-top: 0; }
-  input[type=file] { width: 100%; box-sizing: border-box; padding: 16px; border: 2px dashed #b8bfcc; border-radius: 8px; }
-  #download:not([hidden]) { display: block; text-align: center; background: #2457d6; color: #fff; padding: 12px; border-radius: 8px; text-decoration: none; }
-  .note { font-size: .85rem; color: #5c6473; }
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TermSync: Workday to Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-  <h1>Workday to Calendar</h1>
-  <p>Turn your Workday schedule export into a calendar file.</p>
+<header class="site">
+  <a class="wordmark" href="index.html">
+    <svg class="mascot logo" viewBox="0 0 48 48" aria-hidden="true"><rect class="page" x="7" y="10" width="34" height="32"/><path class="band" d="M7 10h34v9H7z"/><path d="M15 6v8M33 6v8"/><path class="face" d="M18 27v2M30 27v2M19 34q5 4 10 0"/></svg>
+    Term<span>Sync</span></a>
+  <span class="tag">WPI student tool<small>Not affiliated with WPI. Or Gompei for that matter.</small></span>
+  <nav>
+    <a href="#how">How it works</a>
+    <a href="help.html">Help</a>
+    <a href="#about">About</a>
+  </nav>
+</header>
+
+<div class="layout">
+<aside id="how">
+  <h2>How it works</h2>
   <ol>
-    <li>Export your schedule from Workday as Excel.</li>
-    <li>Choose the file below.</li>
+    <li>Export your schedule from Workday as an Excel file.</li>
+    <li>Drop it in the box and press Convert.</li>
     <li>Download the .ics and import it into your calendar.</li>
   </ol>
-  <input type="file" id="file" accept=".xlsx" disabled>
-  <p id="status" aria-live="polite">Loading (the first visit can take a while)...</p>
-  <a id="download" hidden>Download calendar</a>
-  <p class="note">Your file is processed in your browser and isn't uploaded. Unofficial student project, not affiliated with WPI or Workday.</p>
+  <a href="help.html">Detailed guide &rarr;</a>
+</aside>
+
+<main id="top">
+  <div class="intro">
+    <p class="eyebrow" id="year">Academic year</p>
+    <h1>Your next term, organized.</h1>
+    <p class="lede" id="term">Getting ready for your next term?</p>
+    <p class="lede">Turn your Workday schedule into a calendar file.</p>
+  </div>
+
+  <div id="zone" class="pickable" tabindex="0" role="button" aria-label="Choose your Workday Excel file">
+    <div class="view" data-view="empty">
+      <svg class="mascot" viewBox="0 0 48 48" aria-hidden="true">
+        <rect class="page" x="7" y="10" width="34" height="32"/>
+        <path class="band" d="M7 10h34v9H7z"/>
+        <path d="M15 6v8M33 6v8"/>
+        <path class="face" d="M18 27v2M30 27v2M19 34q5 4 10 0"/>
+      </svg>
+      <p class="big">Drop your Workday Excel file here</p>
+      <p class="muted">or click to browse &middot; .xlsx only</p>
+    </div>
+
+    <div class="view" data-view="ready" hidden>
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 5h17l9 9v29H12zM29 5v9h9M18 24h14M18 30h14M18 36h9"/></svg>
+      <p class="big" id="fileName"></p>
+      <p class="muted" id="fileSize"></p>
+      <button class="btn" id="convertBtn" type="button">Convert</button>
+      <button class="link" type="button" data-reset>Choose a different file</button>
+    </div>
+
+    <div class="view" data-view="busy" hidden>
+      <div class="loader"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 16h20"/><path d="M14 24h20"/><path d="M14 32h13"/></svg></div>
+      <p class="big">Syncing your classes&hellip;</p>
+    </div>
+
+    <div class="view" data-view="done" hidden>
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path class="check" d="M15 25l6 6 12-13"/></svg>
+      <p class="big" id="doneTitle">You're all synced up!</p>
+      <p id="skipped" class="warn" hidden>Some courses weren't added. They may be async, from an unsupported term, or have an unreadable meeting time. Check your calendar against Workday.</p>
+      <a class="btn" id="download">Download .ics</a>
+      <p class="muted">One less thing to figure out before the term starts.</p>
+      <button class="link" type="button" data-reset>Convert another file</button>
+    </div>
+  </div>
+
+  <input id="input" type="file" accept=".xlsx" hidden>
+  <p id="error" role="alert"></p>
+  <p class="privacy">Your file is processed in your browser and isn't uploaded.</p>
 </main>
+</div>
 
-  <script>
-    const input = document.getElementById("file");
-    const status = document.getElementById("status");
-    const link = document.getElementById("download");
+<section id="about">
+  <h2>About</h2>
+  <p>TermSync is built by Brody, a WPI student, to get A, B, C and D Term schedules into a real calendar.</p>
+</section>
 
-    async function setup() {
-      const pyodide = await loadPyodide();
-      await pyodide.loadPackage("micropip");
-      // list your third-party packages here
-      await pyodide.pyimport("micropip").install(["openpyxl", "tzdata","pandas","icalendar"]);
+<footer>Unofficial student project, not affiliated with WPI or Workday.</footer>
 
-      
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+<script>
+async function loadEngine(){
+  const pyodide = await loadPyodide();
+  await pyodide.loadPackage("micropip");
+  // list your third-party packages here
+  await pyodide.pyimport("micropip").install(["openpyxl", "tzdata", "pandas", "icalendar"]);
 
-      pyodide.FS.mkdirTree("src");
-      for (const name of ["parser.py", "web.py"]) {
-        const res = await fetch(`src/${name}`, {cache: "no-store"});
-        if (!res.ok) throw new Error(`Could not load ${name}`);
-        pyodide.FS.writeFile(`src/${name}`, await res.text());
-      }
+  pyodide.FS.mkdirTree("src");
+  for (const name of ["parser.py", "web.py"]) {
+    const res = await fetch(`src/${name}`, {cache: "no-store"});
+    if (!res.ok) throw new Error(`Could not load ${name}`);
+    pyodide.FS.writeFile(`src/${name}`, await res.text());
+  }
 
-      const cfg = await fetch("termConfig.toml");
-      if (!cfg.ok) throw new Error("Could not load termConfig.toml");
-      pyodide.FS.writeFile("termConfig.toml", await cfg.text());
+  const cfg = await fetch("termConfig.toml", {cache: "no-store"});
+  if (!cfg.ok) throw new Error("Could not load termConfig.toml");
+  pyodide.FS.writeFile("termConfig.toml", await cfg.text());
 
-      pyodide.runPython(`import sys; sys.path.insert(0, "src")`);
+  pyodide.runPython(`import sys; sys.path.insert(0, "src")`);
+  return pyodide.pyimport("web");
+}
 
-      return pyodide.pyimport("web");
-    }
+const $ = id => document.getElementById(id);
 
-    const ready = setup();
-    ready.then(() => {
-      input.disabled = false;
-      status.textContent = "Choose your .xlsx file.";
-    }).catch(err => status.textContent = err);
+/* ----- EDIT YOUR PHRASES HERE ----- */
+const SUCCESS = [
+  "You're all synced up!",
+  "Schedule secured.",
+  "Done. Go find your classrooms.",
+  "Your term is on the calendar.",
+  "No more guessing what's at 9 a.m."
+];
+// {term} is replaced with A, B, C or D
+const TERM_LINES = [
+  "Getting ready for {term} Term?",
+  "{term} Term is coming up.",
+  "Seven weeks go fast. Start {term} Term organized.",
+  "One less thing to figure out before {term} Term."
+];
+const CYCLE_SECONDS = 6;
+/* ---------------------------------- */
 
-    input.addEventListener("change", async () => {
-      const file = input.files[0];
-      if (!file) return;
-      link.hidden = true;
-      status.textContent = "Converting...";
-      try {
-        const web = await ready;
+const pickOne = list => list[Math.floor(Math.random() * list.length)];
 
-        const result = web.run(new Uint8Array(await file.arrayBuffer()));
-        if(result == undefined || result == null || result == "None"){
-          throw new Error("Check console for information - Possible reasons: Invalid file, invalid excel format, invalid academic year, unupdated config")
-        }
-        
-        URL.revokeObjectURL(link.href);
-        link.href = URL.createObjectURL(new Blob([result], { type: "text/calendar" }));
-        link.download = "schedule.ics";
-        link.hidden = false;
-        status.textContent = "Done.";
-        if(web.skippedClasses()){
-          status.textContent = "Done. However didnt add all courses check console for more information - Possible reasons: Invalid term for a course, class is async or improper format for meeting period";
-        }
-      } catch (err) {
-        status.textContent = "Conversion failed: " + err.message;
-      }
-    });
-  </script>
+function flipMascot(){
+  const logo = document.querySelector(".logo");
+  logo.classList.remove("flip");
+  logo.getBoundingClientRect();          // restarts the animation
+  logo.classList.add("flip");
+}
+const zone = $("zone"), input = $("input"), btn = $("convertBtn"), error = $("error");
+let file = null, state = "empty", url = null, engine = null;
+
+function show(next){
+  state = next;
+  document.querySelectorAll("[data-view]").forEach(v => v.hidden = v.dataset.view !== next);
+  const empty = next === "empty";
+  zone.classList.toggle("pickable", empty);
+  zone.tabIndex = empty ? 0 : -1;
+  if (empty) zone.setAttribute("role","button"); else zone.removeAttribute("role");
+}
+
+function reset(){
+  file = null; input.value = ""; error.textContent = "";
+  if (url) URL.revokeObjectURL(url);
+  url = null;
+  show("empty");
+}
+
+function pick(files){
+  if (state === "busy" || !files.length) return;
+  const f = files[0];
+  if (!/\.xlsx$/i.test(f.name)){
+    reset();
+    error.textContent = "That isn't an .xlsx file. Export your schedule from Workday as Excel and try again.";
+    return;
+  }
+  reset();
+  file = f;
+  $("fileName").textContent = f.name;
+  $("fileSize").textContent = f.size < 1048576
+    ? Math.max(1, Math.round(f.size/1024)) + " KB"
+    : (f.size/1048576).toFixed(1) + " MB";
+  show("ready");
+}
+
+// Start loading right away so it's usually done before the user has picked a file.
+function startEngine(){
+  btn.disabled = true; btn.textContent = "Loading converter…";
+  engine = loadEngine();
+  engine.then(
+    () => { btn.disabled = false; btn.textContent = "Convert"; },
+    e => { console.error(e); btn.textContent = "Unavailable";
+           error.textContent = "The converter didn't load. Refresh the page to try again."; }
+  );
+}
+
+btn.addEventListener("click", async e => {
+  e.stopPropagation();
+  error.textContent = "";
+  show("busy");
+  try{
+    const web = await engine;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    await new Promise(r => setTimeout(r, 1400));   // lets the animation play
+    const ics = web.run(bytes);
+    if (ics == null || ics === "None") throw new Error("Converter returned nothing");
+    const skipped = web.skippedClasses();
+    url = URL.createObjectURL(new Blob([ics], {type:"text/calendar"}));
+    $("download").href = url;
+    $("download").download = "schedule.ics";
+    $("doneTitle").textContent = skipped ? "Synced, but some classes are missing" : pickOne(SUCCESS);
+    $("skipped").hidden = !skipped;
+    show("done");
+    if (!skipped) flipMascot();
+  }catch(err){
+    console.error(err);
+    show("ready");
+    error.textContent = "Couldn't convert that file. Make sure it's your Workday schedule export, unedited, for a supported academic year.";
+  }
+});
+
+zone.addEventListener("click", e => {
+  if (e.target.closest("[data-reset]")) { e.stopPropagation(); reset(); return; }
+  if (state === "empty") input.click();
+});
+zone.addEventListener("keydown", e => {
+  if (state === "empty" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); input.click(); }
+});
+input.addEventListener("change", () => pick(input.files));
+
+// Catch drops anywhere on the page so a near miss doesn't make the browser open the file.
+window.addEventListener("dragover", e => { e.preventDefault(); if (state !== "busy") zone.classList.add("drag"); });
+window.addEventListener("dragleave", e => { if (!e.relatedTarget) zone.classList.remove("drag"); });
+window.addEventListener("drop", e => { e.preventDefault(); zone.classList.remove("drag"); pick(e.dataTransfer.files); });
+
+startEngine();
+
+// Term-aware header text. Dates are approximate: [month (0 = Jan), day, letter].
+(function(){
+  const now = new Date(), y = now.getFullYear();
+  const start = now.getMonth() >= 5 ? y : y - 1;
+  $("year").textContent = `Academic year ${start}\u2013${String(start + 1).slice(2)}`;
+  const terms = [[0,31,"C"],[2,31,"D"],[8,10,"A"],[10,10,"B"],[12,31,"C"]];  // last day to show each letter
+  const next = terms.find(([m,d]) => now <= new Date(y, m, d, 23, 59));
+  let i = 0;
+  const write = () => $("term").textContent = TERM_LINES[i].replace("{term}", next[2]);
+  write();
+  setInterval(() => {
+    $("term").classList.add("fade");
+    setTimeout(() => { i = (i + 1) % TERM_LINES.length; write(); $("term").classList.remove("fade"); }, 300);
+  }, CYCLE_SECONDS * 1000);
+})();
+</script>
 </body>
 </html>
