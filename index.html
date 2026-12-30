@@ -73,11 +73,18 @@
         const web = await ready;
 
         const result = web.run(new Uint8Array(await file.arrayBuffer()));
+        if(result == undefined || result == null || result == "None"){
+          throw new Error("Check console for information - Possible reasons: Invalid file, invalid excel format, invalid academic year, unupdated config")
+        }
+        
         URL.revokeObjectURL(link.href);
         link.href = URL.createObjectURL(new Blob([result], { type: "text/calendar" }));
         link.download = "schedule.ics";
         link.hidden = false;
         status.textContent = "Done.";
+        if(web.skippedClasses()){
+          status.textContent = "Done. However didnt add all courses check console for more information - Possible reasons: Invalid term for a course, class is async or improper format for meeting period";
+        }
       } catch (err) {
         status.textContent = "Conversion failed: " + err.message;
       }

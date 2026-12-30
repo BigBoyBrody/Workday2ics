@@ -16,6 +16,7 @@ dayCodes ={# this exact order is important do not manipulate
     "S": "SA",
     "U": "SU"
 }
+skippedClassesDuringParse = False # global var
 
 
 def findTerm(text,table):
@@ -26,12 +27,16 @@ def findTerm(text,table):
 
 
 def getStartTimeAndEndTime(meetingPeriod):
-    meetingPeriod = meetingPeriod.split("|")[1] # gets i.e "2:00 PM - 2:50 PM"
-    meetingPeriod = meetingPeriod.split("-") #splits "2:00 PM " and " 2:50 PM"
-    meetingPeriod[0] = meetingPeriod[0].strip() #makes first one "2:00 PM"
-    meetingPeriod[1] = meetingPeriod[1].strip() #makes second one "2:50 PM"
-
-    return [meetingPeriod[0], meetingPeriod[1]]
+    if(meetingPeriod == None or isinstance(meetingPeriod,float)): return None
+    meetingPeriod = meetingPeriod.split("|") # gets i.e "2:00 PM - 2:50 PM"
+    if(len(meetingPeriod) >=2):#this is a valid split
+        meetingPeriod = meetingPeriod[1]
+        meetingPeriod = meetingPeriod.split("-") #splits "2:00 PM " and " 2:50 PM"
+        if(len(meetingPeriod) >=2):#this is a valid split
+            meetingPeriod[0] = meetingPeriod[0].strip() #makes first one "2:00 PM"
+            meetingPeriod[1] = meetingPeriod[1].strip() #makes second one "2:50 PM"
+            return [meetingPeriod[0], meetingPeriod[1]]
+    return None #one or more splits were invalid Consider async or no meeting pattern
 
 def getHour(time):
     #time is "12:00"
@@ -180,13 +185,36 @@ def parse(data,config):
 
     eventsList = []
     sheet = pd.read_excel(data)
+
+    
+    if(sheet.empty):
+        print("Empty excel sheet")
+        return None
+    
+    if(sheet.get("Unnamed: 0") is None or sheet.get("Unnamed: 0")[0] != "Academic Period" ):#Unamed: 0 is the academic period
+        print("improper workday excel sheet")
+        return None
+    
+    global skippedClassesDuringParse
+    skippedClassesDuringParse = False
     
     configPath = config/ "termConfig.toml"
     
     with configPath.open("rb") as f:
         config = tomllib.load(f)
 
-    acadYear = getCorrectConfigYear(sheet.iat[2,0])
+    acadYear = getCorrectConfigYear(sheet.iat[2,0]) #check if config has year if not do something
+
+    isValidYear = False
+    for validYear in config.items():
+        validYear = validYear[0]
+        if(acadYear == str(validYear)):
+            isValidYear = True
+    
+    
+    if(not isValidYear):#This is an invalid term
+        print("No data in termConfig.toml matches year: " + acadYear + " update termConfig.toml to fix")
+        return None
 
     for x in range(1,sheet.index.size):
         event = Event()
@@ -201,82 +229,96 @@ def parse(data,config):
         event.location = sheet.iat[x,4]
 
         term = findTerm(sheet.iat[x,0],config[acadYear]["start"].items())
-        start = config[acadYear]["start"][str(term)]
-        termStart = config[acadYear]["start"][str(term)]
-        startTimeAndEndTime = getStartTimeAndEndTime(sheet.iat[x,3])   
+        if(term != None):
+            start = config[acadYear]["start"][str(term)]
+            termStart = config[acadYear]["start"][str(term)]
+            #check if meeting pattern is a thing if not skip
+            startTimeAndEndTime = getStartTimeAndEndTime(sheet.iat[x,3])   
+            #its async or online or doesnt have a meeting pattern
+            if(startTimeAndEndTime !=  None): 
+
+                end = config[acadYear]["end"][term] 
+
+                tz = ZoneInfo('America/New_York')
+                utc = timezone.utc
+
+                until = datetime(end[0],end[1],end[2], 23,59,59, tzinfo=tz).astimezone(utc)
+
+                exdates = []
+                extraDays = []
+
+                # Move the start to the first day this class actually meets
+                days = getDays(sheet.iat[x,3])
+                firstOccurence = datetime(*start)
+                while list(dayCodes.values())[firstOccurence.weekday()] not in days:
+                    firstOccurence += timedelta(days=1)
+                start = [firstOccurence.year, firstOccurence.month, firstOccurence.day]
+
+                startTime = [convertTo24Hour(startTimeAndEndTime[0]),int(getMinute(startTimeAndEndTime[0])), 0]
+                endTime = [convertTo24Hour(startTimeAndEndTime[1]),int(getMinute(startTimeAndEndTime[1])), 0]
+                                               # year   month      day      hour          minute        second        timezone
+                event.add("dtstart", datetime(start[0], start[1], start[2], startTime[0], startTime[1], startTime[2], tzinfo=tz))
+                event.add("dtend", datetime(  start[0], start[1], start[2], endTime[0],   endTime[1],   endTime[2],   tzinfo=tz))
+
+                event.add("rrule", 
+                          {"freq" : "weekly",
+                            "byday" : days,
+                            "until": until})
+
+                #Takes holidays and wellness days off of the schedule
+                exdates = exdates + addOffDays(config[acadYear]["exclude"].items(),startTime,tz)
 
 
-        end = config[acadYear]["end"][term] 
+                for swapDay, swapDates in config[acadYear]["scheduleSwap"].items():
+                    for swapDate in swapDates:
 
-        tz = ZoneInfo('America/New_York')
-        utc = timezone.utc
+                        day = date(*swapDate)
 
-        until = datetime(end[0],end[1],end[2], 23,59,59, tzinfo=tz).astimezone(utc)
+                        #Check if date is in this events term
+                        if(day >= date(*termStart) and day <= date(*end)):
+                            #Does this event usually meet on this day?
+                            meetsOnDayNormally =  list(dayCodes.values())[day.weekday()] in days
 
-        exdates = []
-        extraDays = []
+                            #Does this swapDay appear in the events regular days
+                            meetsOnSwapDay = swapDay in days
 
-        # Move the start to the first day this class actually meets
-        days = getDays(sheet.iat[x,3])
-        firstOccurence = datetime(*start)
-        while list(dayCodes.values())[firstOccurence.weekday()] not in days:
-            firstOccurence += timedelta(days=1)
-        start = [firstOccurence.year, firstOccurence.month, firstOccurence.day]
+                            startSwap = datetime(swapDate[0],swapDate[1],swapDate[2],startTime[0],startTime[1],startTime[2],tzinfo=tz)
+                            endSwap =  datetime(swapDate[0],swapDate[1],swapDate[2],endTime[0],endTime[1],endTime[2],tzinfo=tz)
+                            if(meetsOnDayNormally and not meetsOnSwapDay): #Meets on day and but not on proposed swap day? Then remove
+                                exdates.append(startSwap)
+                            elif(meetsOnSwapDay and not meetsOnDayNormally): # this meets on swap day and isnt in the day normally so add it
+                               extraDays.append(newOneTimeEvent(startSwap,endSwap,event.summary,event.description,event.location))
 
-        startTime = [convertTo24Hour(startTimeAndEndTime[0]),int(getMinute(startTimeAndEndTime[0])), 0]
-        endTime = [convertTo24Hour(startTimeAndEndTime[1]),int(getMinute(startTimeAndEndTime[1])), 0]
-                                       # year   month      day      hour          minute        second        timezone
-        event.add("dtstart", datetime(start[0], start[1], start[2], startTime[0], startTime[1], startTime[2], tzinfo=tz))
-        event.add("dtend", datetime(  start[0], start[1], start[2], endTime[0],   endTime[1],   endTime[2],   tzinfo=tz))
-
-        event.add("rrule", 
-                  {"freq" : "weekly",
-                    "byday" : days,
-                    "until": until})
-
-        #Takes holidays and wellness days off of the schedule
-        exdates = exdates + addOffDays(config[acadYear]["exclude"].items(),startTime,tz)
+                            #If both true we dont need to do extra work that day is supposed to be there
+                            #If both are false the day shouldnt appear
 
 
-        for swapDay, swapDates in config[acadYear]["scheduleSwap"].items():
-            for swapDate in swapDates:
 
-                day = date(*swapDate)
+                if("Semester" in str(term)): #asking if this term is a semester
+                    exdates = exdates + removeSemesterClassesDuringTermBreaks(str(term), config,acadYear,startTime,tz)
 
-                #Check if date is in this events term
-                if(day >= date(*termStart) and day <= date(*end)):
-                    #Does this event usually meet on this day?
-                    meetsOnDayNormally =  list(dayCodes.values())[day.weekday()] in days
+                exdates = sorted({d for d in exdates
+                          if date(*start) <= d.date() <= date(*end)
+                          and list(dayCodes.values())[d.weekday()] in days})
+                if exdates:
+                    event.add("exdate", exdates)
 
-                    #Does this swapDay appear in the events regular days
-                    meetsOnSwapDay = swapDay in days
 
-                    startSwap = datetime(swapDate[0],swapDate[1],swapDate[2],startTime[0],startTime[1],startTime[2],tzinfo=tz)
-                    endSwap =  datetime(swapDate[0],swapDate[1],swapDate[2],endTime[0],endTime[1],endTime[2],tzinfo=tz)
-                    if(meetsOnDayNormally and not meetsOnSwapDay): #Meets on day and but not on proposed swap day? Then remove
-                        exdates.append(startSwap)
-                    elif(meetsOnSwapDay and not meetsOnDayNormally): # this meets on swap day and isnt in the day normally so add it
-                       extraDays.append(newOneTimeEvent(startSwap,endSwap,event.summary,event.description,event.location))
-                       
-                    #If both true we dont need to do extra work that day is supposed to be there
-                    #If both are false the day shouldnt appear
+                eventsList.append(event) # adds the event
 
-                        
+                for newEvent in extraDays:#adds the extradates acts as rdate
+                    eventsList.append(newEvent)
+            else:
+                print("Class: " + event.summary + " might be asynchronous or invalid meeting period skipping..." )
+                 
+                skippedClassesDuringParse = True
+                continue
+        else:
+            print("Couldnt find term for class: " + event.summary + " skipping..." )
 
-        if("Semester" in str(term)): #asking if this term is a semester
-            exdates = exdates + removeSemesterClassesDuringTermBreaks(str(term), config,acadYear,startTime,tz)
+            skippedClassesDuringParse = True
+            continue
 
-        exdates = sorted({d for d in exdates
-                  if date(*start) <= d.date() <= date(*end)
-                  and list(dayCodes.values())[d.weekday()] in days})
-        if exdates:
-            event.add("exdate", exdates)
-
-        
-        eventsList.append(event) # adds the event
-
-        for newEvent in extraDays:#adds the extradates acts as rdate
-            eventsList.append(newEvent)
 
     #handle double counted courses
     eventsList = handleDoubleCounting(eventsList)
@@ -287,7 +329,7 @@ def parse(data,config):
     #Adds an all day event to days with different schedule
     for dayToLabel, dates in config[acadYear]["scheduleSwap"].items():
         for swapDate in dates:
-            eventsList.append(addAllDayEventLabel(swapDate, "Today follows a " +dayToLabel + " schedule"))
+            eventsList.append(addAllDayEventLabel(swapDate, "Today follows a " + dayToLabel + " schedule"))
 
 
     #now we add to the calendar
@@ -315,17 +357,25 @@ def parse(data,config):
 
     return cal
     
-
-
 def parseFromCli (filepath, output, config):
     cal = parse(filepath,config)
-    
-   # out = Path.home() / "Downloads" / "schedule.ics"
-    with open(output, "wb") as f:
-        f.write(cal.to_ical())
-    print(f"Saved to {output}")
-
+    if(cal == None):
+        print("Error with parsing this file check above for further clarification")
+        return None
+    else:
+        # out = Path.home() / "Downloads" / "schedule.ics"
+         with open(output, "wb") as f:
+             f.write(cal.to_ical())
+         print(f"Saved to {output}")
 
 def parseFromWeb(data,config):
-    return parse(data,config).to_ical().decode("utf-8")
+    cal = parse(data,config)
+    if(cal == None):
+        print("Error with parsing this file check above for further clarification")
+        return None
+    else:
+        return cal.to_ical().decode("utf-8")
+
+def skippedClass():
+    return skippedClassesDuringParse
 
