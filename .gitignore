@@ -7,5 +7,7 @@ build/
 dist/
 src/__pycache__/
 cli.spec
+CNAME
+CNAME/
 
 ssh -T git@github.com
