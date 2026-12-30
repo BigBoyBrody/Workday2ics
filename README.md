@@ -46,13 +46,14 @@ Download and remember that file path
 * Check your calendar schedule against Workday after importing
 * .exe only works on Windows devices
 * May get windows security warning upon running the .exe _(Click More info, then Run anyway)_
+* Summer courses are not handled
+* Skips adding a class if it is async or there is no meeting period
 
 ## Todo
-- [X] Remove classes on wellness days
-
-- [X] Remove classes on holidays
-
-- [X] Remove classes on semester long classes between each term break (i.e from A -> B term break)
-
+- [ ] Have pyodide run faster
+- [ ] Add instructions page to help users
+- [ ] Make site look better
+- [ ] Show limitations on site
+- [ ] deprecate releases
 
 
