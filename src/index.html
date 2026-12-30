@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Python demo</title>
+  <script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+</head>
+<body>
+  <pre id="out">Loading Python...</pre>
+  <script>
+    const out = document.getElementById("out");
+
+    async function main() {
+      const pyodide = await loadPyodide();
+      out.textContent = "";
+      const write = s => out.textContent += s + "\n";
+      pyodide.setStdout({ batched: write });
+      pyodide.setStderr({ batched: write });
+
+      const res = await fetch("main.py");
+      if (!res.ok) throw new Error("Could not load main.py");
+      const code = await res.text();
+
+      await pyodide.loadPackagesFromImports(code);
+      await pyodide.runPythonAsync(code);
+    }
+
+    main().catch(err => out.textContent += err);
+  </script>
+</body>
+</html>
